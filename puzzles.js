@@ -5,6 +5,7 @@
 // `aliases` are extra accepted answers. Plurals ("cats") are accepted automatically.
 window.SKETCHLE_PUZZLES = [
   { id: "001", answer: "green lantern", aliases: ["greenlantern"] },
+  { id: "002", answer: "ninja", aliases: ["ninja"] }
 ];
 
 // Day #1 of the game. Puzzle index = (days since this date) % number of puzzles.
