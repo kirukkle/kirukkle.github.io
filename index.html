@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kirukkle</title>
+  <meta name="description" content="a poorly drawn images guessing daily game">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Caveat+Brush&family=Patrick+Hand&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- Hand-drawn wobble applied to frames and buttons (not to the drawings themselves) -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <filter id="wobble" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="4" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="5"/>
+    </filter>
+  </svg>
+
+  <main class="page">
+    <header class="top">
+      <h1>Kirukkle</h1>
+      <p class="tagline">Guess the subject drawn from memory.</p>
+      <button class="icon-btn" id="stats-btn" aria-label="Show stats">Stats</button>
+    </header>
+
+    <p class="day" id="day-label"></p>
+
+    <section class="paper-card" aria-label="Mystery drawing">
+      <div class="frame" aria-hidden="true"></div>
+      <div class="art" id="art">
+        <img class="layer" id="layer-a" alt="" draggable="false">
+        <img class="layer" id="layer-b" alt="" draggable="false">
+      </div>
+      <p class="sr-only" id="art-desc" aria-live="polite"></p>
+    </section>
+
+    <div class="attempts" id="attempts" aria-label="Attempts left"></div>
+    <div class="blanks" id="blanks" aria-label="Answer length"></div>
+
+    <form class="guess-form" id="guess-form" autocomplete="off">
+      <input id="guess-input" type="text" maxlength="30" placeholder="What is it?"
+             aria-label="Your guess" autocapitalize="off" autocorrect="off" spellcheck="false">
+      <button type="submit" class="btn" id="guess-btn">Guess</button>
+    </form>
+    <p class="msg" id="msg" role="status" aria-live="polite"></p>
+
+    <ol class="guesses" id="guesses" aria-label="Your guesses"></ol>
+
+    <section class="result" id="result" hidden>
+      <h2 id="result-title"></h2>
+      <p id="result-text"></p>
+      <div class="result-actions">
+        <button class="btn" id="share-btn">Share</button>
+        <button class="btn ghost" id="result-stats-btn">Stats</button>
+      </div>
+      <p class="next">Next drawing in <strong id="countdown">--:--:--</strong></p>
+    </section>
+  </main>
+
+  <dialog id="stats-dialog">
+    <form method="dialog">
+      <h2>Your stats</h2>
+      <div class="stat-row">
+        <div><strong id="st-played">0</strong><span>Played</span></div>
+        <div><strong id="st-win">0%</strong><span>Win rate</span></div>
+        <div><strong id="st-streak">0</strong><span>Streak</span></div>
+        <div><strong id="st-max">0</strong><span>Best</span></div>
+      </div>
+      <h3>Solved on guess…</h3>
+      <div class="dist" id="dist"></div>
+      <p class="next">Next drawing in <strong id="countdown2">--:--:--</strong></p>
+      <button class="btn" value="close">Close</button>
+    </form>
+  </dialog>
+
+  <script src="puzzles.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
