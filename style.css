@@ -1,19 +1,51 @@
 :root {
-  --paper: #f6efdf;
-  --paper-dark: #ece1c8;
-  --ink: #2b2b2b;
+  color-scheme: light;
+  --paper: #f6efdf;          /* page background */
+  --paper-dark: #ece1c8;     /* hover fills */
+  --surface: #fffdf6;        /* inputs, list items, panels */
+  --ink: #2b2b2b;            /* text + outlines */
   --muted: #7a6f5c;
+  --glow: #fbf6ea;           /* soft light at the top of the page */
   --red: #d1495b;
   --green: #6aa84f;
   --blue: #4ea8de;
   --yellow: #ffd23f;
+  --right-bg: #eef7e6;       /* correct-guess row */
+  --shadow: rgba(43, 43, 43, 0.18);
+  --shadow-hard: rgba(43, 43, 43, 0.85);
+  --backdrop: rgba(43, 36, 20, 0.45);
+  /* The drawing sheet stays cream in both themes: the art is dark ink on transparent paper. */
+  --sheet: #fffdf6;
+  --sheet-ink: #2b2b2b;
+  --sheet-shadow: rgba(43, 43, 43, 0.18);
+  --grain: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.45  0 0 0 0 0.36  0 0 0 0 0.2  0 0 0 0.16 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
   --hand: "Patrick Hand", "Comic Sans MS", "Segoe Print", cursive;
   --title: "Caveat Brush", "Patrick Hand", "Comic Sans MS", cursive;
 }
 
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --paper: #1f1b16;
+  --paper-dark: #352d24;
+  --surface: #2b251e;
+  --ink: #f1e8d4;
+  --muted: #a89c84;
+  --glow: #2d261d;
+  --red: #e8657a;
+  --green: #7bc25e;
+  --blue: #5fb4ea;
+  --right-bg: #26331f;
+  --shadow: rgba(0, 0, 0, 0.45);
+  --shadow-hard: rgba(0, 0, 0, 0.75);
+  --backdrop: rgba(8, 6, 3, 0.65);
+  --sheet-ink: #0f0d0a;
+  --sheet-shadow: rgba(0, 0, 0, 0.55);
+  --grain: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 0.93  0 0 0 0 0.78  0 0 0 0.07 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+}
+
 * { box-sizing: border-box; }
 
-html, body { margin: 0; }
+html, body { margin: 0; overflow-x: hidden; } /* the tape corners poke out a few px */
 
 body {
   min-height: 100vh;
@@ -21,10 +53,8 @@ body {
   font-size: 20px;
   color: var(--ink);
   background-color: var(--paper);
-  /* paper grain: SVG noise tiled behind everything */
-  background-image:
-    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.45  0 0 0 0 0.36  0 0 0 0 0.2  0 0 0 0.16 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"),
-    radial-gradient(ellipse at 50% 0%, #fbf6ea 0%, transparent 70%);
+  /* paper grain tiled behind everything */
+  background-image: var(--grain), radial-gradient(ellipse at 50% 0%, var(--glow) 0%, transparent 70%);
 }
 
 .page {
@@ -57,14 +87,28 @@ h1::first-letter { color: var(--red); }
 .tagline { margin: 2px 0 0; color: var(--muted); }
 .day { margin: 6px 0 14px; color: var(--muted); font-size: 17px; }
 
+/* corner tools: help on the left, stats + theme on the right */
+.tools { position: absolute; top: 2px; display: flex; gap: 0; }
+.tools.left { left: -8px; }
+.tools.right { right: -8px; }
+
 .icon-btn {
-  position: absolute; right: 0; top: 8px;
-  font: inherit; font-size: 17px;
-  background: none; border: 2px solid var(--ink); border-radius: 14px 8px 12px 9px;
-  padding: 2px 12px; cursor: pointer; color: var(--ink);
-  filter: url(#wobble);
+  width: 44px; height: 44px; padding: 0;
+  display: grid; place-items: center;
+  background: none; border: 0; border-radius: 50% 46% 52% 48%;
+  color: var(--ink); cursor: pointer;
+  transition: background-color 120ms ease, transform 120ms ease;
 }
-.icon-btn:hover { background: var(--paper-dark); }
+.icon-btn svg {
+  width: 28px; height: 28px; fill: none; stroke: currentColor;
+  stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round;
+}
+.icon-btn:hover { background: var(--paper-dark); transform: rotate(-6deg); }
+.icon-btn:focus-visible { outline: 3px solid var(--blue); outline-offset: 1px; }
+/* one theme icon at a time: moon in light mode (go dark), sun in dark mode (go light) */
+.icon-btn .sun { display: none; }
+:root[data-theme="dark"] .icon-btn .sun { display: block; }
+:root[data-theme="dark"] .icon-btn .moon { display: none; }
 
 /* ---------- the drawing ---------- */
 .paper-card {
@@ -76,10 +120,10 @@ h1::first-letter { color: var(--red); }
 }
 .frame {
   position: absolute; inset: 0;
-  background: #fffdf6;
-  border: 3px solid var(--ink);
+  background: var(--sheet);
+  border: 3px solid var(--sheet-ink);
   border-radius: 10px 14px 9px 13px;
-  box-shadow: 5px 6px 0 rgba(43, 43, 43, 0.18);
+  box-shadow: 5px 6px 0 var(--sheet-shadow);
   filter: url(#wobble);
 }
 /* masking-tape corners */
@@ -110,7 +154,7 @@ h1::first-letter { color: var(--red); }
 .attempts { display: flex; gap: 10px; margin-bottom: 14px; }
 .attempts .dot {
   width: 26px; height: 26px; border: 3px solid var(--ink);
-  border-radius: 55% 45% 50% 50%; background: #fffdf6;
+  border-radius: 55% 45% 50% 50%; background: var(--surface);
   display: grid; place-items: center; font-size: 18px; line-height: 1;
   filter: url(#wobble);
 }
@@ -119,10 +163,16 @@ h1::first-letter { color: var(--red); }
 .attempts .dot.won { background: var(--green); border-color: var(--green); color: #fff; }
 .attempts .dot.won::after { content: "✓"; }
 
-.blanks { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-bottom: 16px; min-height: 52px; }
-.blanks .gap { width: 14px; }
+.blanks {
+  display: flex; flex-wrap: wrap; justify-content: center;
+  gap: 10px 28px;               /* row gap, space between words */
+  width: 100%; margin-bottom: 16px; min-height: 52px;
+}
+/* A word never breaks across lines; its letters shrink to fit instead. */
+.blanks .word { display: flex; flex-wrap: nowrap; gap: 6px; max-width: 100%; }
 .blanks .cell {
-  width: 40px; height: 48px; display: grid; place-items: center;
+  flex: 0 1 40px; min-width: 14px; height: 48px;
+  display: grid; place-items: center;
   border-bottom: 4px solid var(--ink); font-size: 32px; text-transform: uppercase;
 }
 .blanks .cell.lost { color: var(--red); }
@@ -132,24 +182,26 @@ h1::first-letter { color: var(--red); }
 .guess-form { display: flex; gap: 10px; width: 100%; max-width: 380px; }
 .guess-form input {
   flex: 1; min-width: 0; font: inherit; font-size: 22px;
-  padding: 8px 14px; background: #fffdf6; color: var(--ink);
+  padding: 8px 14px; background: var(--surface); color: var(--ink);
   border: 3px solid var(--ink); border-radius: 12px 8px 13px 9px; outline: none;
-  filter: url(#wobble);
 }
+.guess-form input::placeholder { color: var(--muted); opacity: 1; }
 .guess-form input:focus { border-color: var(--blue); }
 .guess-form input:disabled, .guess-form .btn:disabled { opacity: 0.45; cursor: not-allowed; }
 
+/* Buttons and inputs get their hand-drawn feel from uneven border radii:
+   the wobble filter would smudge their text. */
 .btn {
-  font: inherit; font-size: 22px; cursor: pointer; color: var(--ink);
+  font: inherit; font-size: 22px; cursor: pointer;
+  color: #2b2b2b;               /* dark text on the yellow, in both themes */
   background: var(--yellow); border: 3px solid var(--ink);
   border-radius: 9px 13px 8px 12px; padding: 8px 18px;
-  box-shadow: 3px 4px 0 rgba(43,43,43,.85);
-  filter: url(#wobble);
+  box-shadow: 3px 4px 0 var(--shadow-hard);
   transition: transform 80ms ease, box-shadow 80ms ease;
 }
 .btn:hover:not(:disabled) { transform: translate(-1px, -1px); }
 .btn:active:not(:disabled) { transform: translate(3px, 4px); box-shadow: 0 0 0 rgba(0,0,0,0); }
-.btn.ghost { background: #fffdf6; }
+.btn.ghost { background: var(--surface); color: var(--ink); }
 
 .msg { min-height: 28px; margin: 10px 0 4px; color: var(--muted); text-align: center; }
 .msg.shake { animation: shake 360ms ease; color: var(--red); }
@@ -164,21 +216,21 @@ h1::first-letter { color: var(--red); }
 .guesses { list-style: none; padding: 0; margin: 4px 0 8px; width: 100%; max-width: 380px; display: grid; gap: 8px; }
 .guesses li {
   display: flex; align-items: center; gap: 10px; padding: 6px 14px;
-  background: #fffdf6; border: 2px solid var(--ink); border-radius: 10px 7px 11px 8px;
+  background: var(--surface); border: 2px solid var(--ink); border-radius: 10px 7px 11px 8px;
   text-transform: lowercase; font-size: 21px;
   animation: pop 260ms ease-out;
 }
 .guesses li .mark { margin-left: auto; font-size: 22px; }
 .guesses li.wrong .mark { color: var(--red); }
-.guesses li.right { border-color: var(--green); background: #eef7e6; }
+.guesses li.right { border-color: var(--green); background: var(--right-bg); }
 .guesses li.right .mark { color: var(--green); }
 @keyframes pop { from { transform: scale(0.92) rotate(-1deg); opacity: 0; } }
 
 /* ---------- result ---------- */
 .result {
   margin-top: 14px; width: 100%; max-width: 380px; text-align: center;
-  padding: 16px 18px; background: #fffdf6; border: 3px solid var(--ink);
-  border-radius: 12px 9px 14px 8px; box-shadow: 4px 5px 0 rgba(43,43,43,.18);
+  padding: 16px 18px; background: var(--surface); border: 3px solid var(--ink);
+  border-radius: 12px 9px 14px 8px; box-shadow: 4px 5px 0 var(--shadow);
 }
 .result[hidden] { display: none; }
 .result h2 { font-family: var(--title); font-weight: 400; font-size: 34px; margin: 0 0 4px; }
@@ -187,20 +239,18 @@ h1::first-letter { color: var(--red); }
 .next { color: var(--muted); font-size: 17px; }
 .next strong { color: var(--ink); font-variant-numeric: tabular-nums; }
 
-/* ---------- stats dialog ---------- */
+/* ---------- dialogs (stats + how to play) ---------- */
 dialog {
   border: 3px solid var(--ink); border-radius: 14px 10px 16px 9px; background: var(--paper);
   color: var(--ink); font-family: var(--hand); font-size: 20px; padding: 20px 22px; width: min(92vw, 380px);
-  box-shadow: 6px 8px 0 rgba(43,43,43,.25);
+  max-height: 90vh; overflow-y: auto;
+  box-shadow: 6px 8px 0 var(--shadow);
 }
-dialog::backdrop { background: rgba(43, 36, 20, 0.45); }
+dialog::backdrop { background: var(--backdrop); }
 dialog h2 { font-family: var(--title); font-weight: 400; font-size: 32px; margin: 0 0 12px; text-align: center; }
 dialog h3 { font-weight: 400; font-size: 19px; margin: 14px 0 6px; color: var(--muted); }
 dialog .btn { display: block; margin: 12px auto 0; }
 
-/* The wobble filter would smudge text, so only the frame and dots use it;
-   buttons and inputs get their hand-drawn feel from uneven border radii. */
-.icon-btn, .guess-form input, .btn { filter: none; }
 .stat-row { display: grid; grid-template-columns: repeat(4, 1fr); text-align: center; gap: 6px; }
 .stat-row strong { display: block; font-size: 30px; font-weight: 400; }
 .stat-row span { font-size: 14px; color: var(--muted); }
@@ -212,13 +262,29 @@ dialog .btn { display: block; margin: 12px auto 0; }
 }
 .dist .bar.hl { background: var(--green); }
 
+/* how to play */
+.help-lead { margin: 0 0 8px; text-align: center; color: var(--muted); font-size: 19px; }
+.help-steps { margin: 10px 0 8px; padding-left: 1.4em; font-size: 20px; }
+.help-steps li { margin: 8px 0; padding-left: 4px; }
+.help-steps li::marker { color: var(--red); }
+.attempts.demo { justify-content: center; margin: 12px 0 6px; }
+.help-note { margin: 0; text-align: center; color: var(--muted); font-size: 17px; }
+
 .sr-only {
   position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
 }
 
 @media (max-width: 380px) {
   h1 { font-size: 46px; }
-  .blanks .cell { width: 32px; font-size: 28px; }
+  .icon-btn { width: 40px; height: 40px; }
+  .icon-btn svg { width: 25px; height: 25px; }
+  .blanks { gap: 10px 20px; }
+  .blanks .word { gap: 4px; }
+  .blanks .cell { flex-basis: 32px; font-size: 26px; }
+}
+
+@media (max-width: 340px) {
+  h1 { font-size: 40px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

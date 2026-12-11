@@ -4,6 +4,8 @@
   const MAX_GUESSES = 5;
   const LAST_STAGE = 5; // stages 0..5 -> six images per puzzle
   const STORE_KEY = "sketchle:v1";
+  const THEME_KEY = "doodel:theme";      // "light" | "dark" (absent = follow the system)
+  const HELP_KEY = "doodel:seen-help";   // set once the how-to-play popup has been closed
 
   const puzzles = window.SKETCHLE_PUZZLES;
   const $ = (id) => document.getElementById(id);
@@ -19,6 +21,7 @@
   const params = new URLSearchParams(location.search);
   if (params.has("reset")) {            // dev helper: index.html?reset
     store.del(STORE_KEY);
+    store.del(HELP_KEY);                // so the first-visit popup shows again
     params.delete("reset");
     history.replaceState(null, "", location.pathname + (params.toString() ? "?" + params : ""));
   }
@@ -123,23 +126,22 @@
   function renderBlanks() {
     const box = $("blanks");
     box.innerHTML = "";
-    const letters = [...puzzle.answer];
-    letters.forEach((ch) => {
-      if (ch === " ") {
-        const gap = document.createElement("span");
-        gap.className = "gap";
-        box.appendChild(gap);
-        return;
-      }
-      const cell = document.createElement("span");
-      cell.className = "cell";
-      if (finished()) {
-        cell.textContent = ch;
-        cell.classList.add(game.status === "won" ? "won" : "lost");
-      }
-      box.appendChild(cell);
+    // One non-breaking group per word, so a line can only wrap between words.
+    puzzle.answer.split(/\s+/).filter(Boolean).forEach((w) => {
+      const word = document.createElement("span");
+      word.className = "word";
+      [...w].forEach((ch) => {
+        const cell = document.createElement("span");
+        cell.className = "cell";
+        if (finished()) {
+          cell.textContent = ch;
+          cell.classList.add(game.status === "won" ? "won" : "lost");
+        }
+        word.appendChild(cell);
+      });
+      box.appendChild(word);
     });
-    const count = letters.filter((c) => c !== " ").length;
+    const count = [...puzzle.answer].filter((c) => c !== " ").length;
     box.setAttribute("aria-label", `Answer has ${count} letters`);
   }
 
@@ -238,19 +240,63 @@
   }
 
   const dialog = $("stats-dialog");
+  const helpDialog = $("help-dialog");
+  const canModal = typeof dialog.showModal === "function";
+
   function openStats() {
     renderStats();
-    if (typeof dialog.showModal === "function") dialog.showModal();
+    if (canModal && !dialog.open) dialog.showModal();
+  }
+  function openHelp() {
+    if (canModal && !helpDialog.open) helpDialog.showModal();
   }
   $("stats-btn").addEventListener("click", openStats);
   $("result-stats-btn").addEventListener("click", openStats);
+  $("help-btn").addEventListener("click", openHelp);
+  helpDialog.addEventListener("close", () => store.set(HELP_KEY, "1"));
+
+  // Clicking the dimmed area outside a dialog closes it.
+  [dialog, helpDialog].forEach((d) => d.addEventListener("click", (e) => {
+    if (e.target !== d) return;
+    const r = d.getBoundingClientRect();
+    if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) d.close();
+  }));
+
+  // ------------------------------------------------------------------ theme
+  // index.html sets data-theme before first paint; this wires up the toggle.
+  const root = document.documentElement;
+  const themeBtn = $("theme-btn");
+  const themeMeta = document.querySelector('meta[name="theme-color"]');
+  const THEME_COLORS = { light: "#f6efdf", dark: "#1f1b16" };
+
+  function applyTheme(theme) {
+    root.setAttribute("data-theme", theme);
+    if (themeMeta) themeMeta.setAttribute("content", THEME_COLORS[theme]);
+    const label = theme === "dark" ? "Switch to light mode" : "Switch to dark mode";
+    themeBtn.setAttribute("aria-label", label);
+    themeBtn.title = label;
+  }
+  applyTheme(root.getAttribute("data-theme") === "dark" ? "dark" : "light");
+
+  themeBtn.addEventListener("click", () => {
+    const next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
+    applyTheme(next);
+    store.set(THEME_KEY, next);
+  });
+
+  // Until the player picks a theme themselves, follow the system setting live.
+  if (window.matchMedia) {
+    const mq = matchMedia("(prefers-color-scheme: dark)");
+    const follow = (e) => { if (!store.get(THEME_KEY)) applyTheme(e.matches ? "dark" : "light"); };
+    if (mq.addEventListener) mq.addEventListener("change", follow);
+  }
 
   // ------------------------------------------------------------------ share
   function shareText() {
     const squares = game.guesses.map((g) => (g.ok ? "🟩" : "🟥")).join("");
     const score = game.status === "won" ? game.guesses.length : "X";
     const url = /^https?:/.test(location.protocol) ? `\n${location.origin}${location.pathname}` : "";
-    return `Sketchle #${dayNumber} ${score}/${MAX_GUESSES}\n${squares}${url}`;
+    return `Doodel #${dayNumber} ${score}/${MAX_GUESSES}\n${squares}${url}`;
   }
 
   async function copy(text) {
@@ -311,5 +357,6 @@
 
   // ------------------------------------------------------------------ start
   renderAll(false);
-  if (!finished()) input.focus({ preventScroll: true });
+  if (!store.get(HELP_KEY)) openHelp();            // first visit: show how to play
+  else if (!finished()) input.focus({ preventScroll: true });
 })();
